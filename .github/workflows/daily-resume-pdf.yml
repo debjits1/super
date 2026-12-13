@@ -1,0 +1,57 @@
+name: Daily Resume PDF to Vercel Blob
+
+on:
+  schedule:
+    # Runs every day at 00:00 UTC (5:30 AM IST)
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+jobs:
+  upload-resume-pdf:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Playwright & Vercel Blob SDK
+        run: |
+          npm init -y
+          npm install playwright @vercel/blob
+          npx playwright install chromium
+
+      - name: Generate PDF and upload to Vercel Blob
+        env:
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+          RESUME_URL: 'https://your-resume-url.com'
+        run: |
+          node --input-type=module -e "
+            import { chromium } from 'playwright';
+            import { put } from '@vercel/blob';
+
+            const date = new Date().toISOString().split('T')[0];
+            const filename = \`resumes/resume-\${date}.pdf\`;
+
+            const browser = await chromium.launch();
+            const page = await browser.newPage();
+
+            await page.goto(process.env.RESUME_URL, { waitUntil: 'networkidle' });
+            const pdfBuffer = await page.pdf({
+              format: 'A4',
+              printBackground: true
+            });
+
+            await browser.close();
+
+            const blob = await put(filename, pdfBuffer, {
+              access: 'public',
+              contentType: 'application/pdf',
+              addRandomSuffix: false,
+              allowOverwrite: true
+            });
+
+            console.log('Uploaded PDF URL:', blob.url);
+            console.log('Direct Download URL:', blob.downloadUrl);
+          "
