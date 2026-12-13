@@ -1,49 +1,43 @@
-name: Daily Resume PDF to Vercel Blob
+name: Daily Google Doc Resume to Vercel Blob
 
 on:
   schedule:
     # Runs every day at 00:00 UTC (5:30 AM IST)
     - cron: '0 0 * * *'
-  workflow_dispatch:
+  workflow_dispatch: # Manual trigger for testing
 
 jobs:
   upload-resume-pdf:
     runs-on: ubuntu-latest
-
     steps:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
 
-      - name: Install Playwright & Vercel Blob SDK
+      - name: Install Vercel Blob SDK
         run: |
           npm init -y
-          npm install playwright @vercel/blob
-          npx playwright install chromium
+          npm install @vercel/blob
 
-      - name: Generate PDF and upload to Vercel Blob
+      - name: Fetch PDF from Google Docs and upload to Vercel Blob
         env:
           BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
-          RESUME_URL: 'https://ksjo7r3ucrlnxzug.public.blob.vercel-storage.com'
+          GOOGLE_DOC_ID: '1q7CiROFDH6f5nZoOqJ63nN0PBSHha23oSVPVH3MEn-8'
         run: |
           node --input-type=module -e "
-            import { chromium } from 'playwright';
             import { put } from '@vercel/blob';
 
+            const exportUrl = \`https://docs.google.com/document/d/\${process.env.GOOGLE_DOC_ID}/export?format=pdf\`;
+            const res = await fetch(exportUrl);
+
+            if (!res.ok) {
+              throw new Error(\`Failed to fetch PDF: \${res.status} \${res.statusText}\`);
+            }
+
+            const pdfBuffer = Buffer.from(await res.arrayBuffer());
             const date = new Date().toISOString().split('T')[0];
             const filename = \`resumes/resume-\${date}.pdf\`;
-
-            const browser = await chromium.launch();
-            const page = await browser.newPage();
-
-            await page.goto(process.env.RESUME_URL, { waitUntil: 'networkidle' });
-            const pdfBuffer = await page.pdf({
-              format: 'A4',
-              printBackground: true
-            });
-
-            await browser.close();
 
             const blob = await put(filename, pdfBuffer, {
               access: 'public',
