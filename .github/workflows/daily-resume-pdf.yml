@@ -25,7 +25,7 @@ jobs:
       - name: Generate PDF and upload to Vercel Blob
         env:
           BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
-          RESUME_URL: 'https://your-resume-url.com'
+          RESUME_URL: 'https://ksjo7r3ucrlnxzug.public.blob.vercel-storage.com'
         run: |
           node --input-type=module -e "
             import { chromium } from 'playwright';
