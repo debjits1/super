@@ -37,7 +37,7 @@ jobs:
 
             const pdfBuffer = Buffer.from(await res.arrayBuffer());
             const date = new Date().toISOString().split('T')[0];
-            const filename = \`resumes/resume-\${date}.pdf\`;
+            const filename = \`resumes/resume-debjit-sinha-\${date}.pdf\`;
 
             const blob = await put(filename, pdfBuffer, {
               access: 'public',
